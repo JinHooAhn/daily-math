@@ -107,7 +107,7 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 .item-body, .sol-body { word-break: keep-all; overflow-wrap: anywhere; }
 .item-body p + p { margin-top: .2em; }
 .cond { border: 1px solid var(--ink); padding: 10px 14px; margin: 14px 0 6px; }
-.pts { text-align: right; font-size: .9em; margin-top: 6px !important; }
+.src { margin: 18px 0 0; text-align: right; color: var(--muted); font: 400 13px/1.5 var(--sans); }
 .figure:not(:empty) { margin-top: 16px; display: flex; justify-content: center; overflow-x: auto; }
 .figure img { max-width: 100%; height: auto; }
 .state { margin: 0; color: var(--muted); font: 400 16px/1.7 var(--sans); }
@@ -135,6 +135,19 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 .m .lr .dr.sq { border-left: 0; }
 .m .lr .bar { width: 0; border-width: 0 0 0 1px; }
 .m .lr .ch { width: auto; border: 0; align-self: center; }
+.m .lr .bar.dbl { width: .16em; border-width: 0 1px; }
+.m .lr .gl { position: relative; width: .5em; min-height: 1.6em; border: 0; }
+.m .lr .gl svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.m .lr .gl path { fill: none; stroke: currentColor; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.m .mat { display: inline-grid; column-gap: 1.1em; row-gap: .15em; justify-items: center; align-items: center; line-height: 1.5; }
+.m .frac.nobar .num { border-bottom: 0; }
+.m .ovl { display: inline-block; line-height: 1.2; border-top: 1px solid currentColor; padding: .04em .03em 0; }
+.m .udl { display: inline-block; line-height: 1.2; border-bottom: 1px solid currentColor; padding: 0 .03em .04em; }
+.m .vec { display: inline-block; position: relative; line-height: 1.2; }
+.m .vec::before { content: "→"; position: absolute; left: 0; right: 0; top: -.42em; text-align: center; font-size: .62em; line-height: 1; }
+/* a_n^2 처럼 문장 속에서 위·아래 첨자가 함께 올 때: 높이를 0으로 만들어 줄 간격을 넓히지 않는다. */
+.m .ss.tight { height: 0; min-height: 0; justify-content: flex-start; vertical-align: baseline; line-height: 1; position: relative; top: -.5em; }
+.m .ss.tight > sup, .m .ss.tight > sub { flex: none; line-height: 1; }
 .pad.is-off { opacity: .4; pointer-events: none; }
 
 .sol-head { font: 700 14px/1.4 var(--sans); letter-spacing: .2em; padding-bottom: 8px; border-bottom: 1px solid var(--ink); margin-bottom: 12px; }
@@ -242,6 +255,7 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
         <div class="item-body" id="body"></div>
       </div>
       <div class="figure" id="figure"></div>
+      <p class="src" id="src" hidden></p>
     </section>
 
     <section class="answer" aria-label="정답 입력">
@@ -317,7 +331,7 @@ function parseProblem(text) {
   });
   if (!stem.length) throw new ProblemError('문제 본문이 비어 있음');
   return {
-    points: parseInt(head.points, 10) || 0,
+    source: head.source || '',
     answer: parseInt(head.answer, 10),
     stem: stem.join('\n'),
     conditions,
@@ -328,12 +342,27 @@ function parseProblem(text) {
 
 /* ───────────── 수식 표기 ───────────── */
 /*TEX-START*/
-const SYMBOLS = { le: '≤', ge: '≥', ne: '≠', times: '×', cdot: '·', pm: '±', mp: '∓', div: '÷', to: '→', infty: '∞', int: '∫', sum: 'Σ', pi: 'π', theta: 'θ', alpha: 'α', beta: 'β', ldots: '…', approx: '≈', degree: '°' };
-const OPS = new Set(['+', '−', '±', '∓', '≤', '≥', '≠', '×', '÷', '→', '≈', '·', '=', '<', '>']);
+const SYMBOLS = { le: '≤', ge: '≥', ne: '≠', times: '×', cdot: '·', pm: '±', mp: '∓', div: '÷', to: '→', infty: '∞', int: '∫', sum: 'Σ', pi: 'π', theta: 'θ', alpha: 'α', beta: 'β', ldots: '…', approx: '≈', degree: '°',
+  mid: '|', leq: '≤', geq: '≥', leqslant: '≤', geqslant: '≥', neq: '≠', lt: '<', gt: '>',
+  cdots: '·\u202f·\u202f·', dots: '…', therefore: '∴', because: '∵',
+  rightarrow: '→', Rightarrow: '⇒', Leftrightarrow: '⇔', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', circ: '∘',
+  angle: '∠', perp: '⊥', parallel: '∥', prime: '′',
+  gamma: 'γ', delta: 'δ', lambda: 'λ', mu: 'μ', sigma: 'σ', phi: 'φ', omega: 'ω', Delta: 'Δ' };
+const OPS = new Set(['+', '−', '±', '∓', '≤', '≥', '≠', '×', '÷', '→', '≈', '·', '=', '<', '>', '⇒', '⇔', '∈', '∉', '⊂', '∪', '∩', '∘', '∴', '∵', '⊥', '∥', '|']);
+const DELIMS = { '{': '{', '}': '}', '|': '‖', vert: '|', Vert: '‖', langle: '⟨', rangle: '⟩', lbrace: '{', rbrace: '}', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉' };
+const MATS = { matrix: ['', ''], pmatrix: ['(', ')'], bmatrix: ['[', ']'], vmatrix: ['|', '|'], Vmatrix: ['‖', '‖'] };
+const TALL = /\\(?:d?frac|tfrac|binom|begin|sum|int|lim)/;
+// 안의 내용이 높을 때(분수·행렬 등) 소괄호와 중괄호를 위아래로 늘여 그린다.
+const GLYPH = {
+  '(': '<path d="M8 1C3 15 3 85 8 99"/>',
+  ')': '<path d="M2 1C7 15 7 85 2 99"/>',
+  '{': '<path d="M9 1C5 1 5 4 5 10L5 40C5 46 3 50 1 50C3 50 5 54 5 60L5 90C5 96 5 99 9 99"/>',
+  '}': '<path d="M1 1C5 1 5 4 5 10L5 40C5 46 7 50 9 50C7 50 5 54 5 60L5 90C5 96 5 99 1 99"/>'
+};
 const SIGNS = new Set(['+', '−', '±', '∓']);
 const FUNCS = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'log', 'ln', 'lim', 'max', 'min', 'exp']);
 const BRACE = '<svg class="brace" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path d="M9 1C5 1 5 4 5 10L5 40C5 46 3 50 1 50C3 50 5 54 5 60L5 90C5 96 5 99 9 99"/></svg>';
-const delim = (d, cls) => d === '.' ? '' : (d === '[' || d === ']') ? `<span class="${cls} sq"></span>` : d === '|' ? `<span class="${cls} bar"></span>` : `<span class="${cls} ch">${esc(d)}</span>`;
+const delim = (d, cls, tall) => !d || d === '.' ? '' : (d === '[' || d === ']') ? `<span class="${cls} sq"></span>` : d === '|' ? `<span class="${cls} bar"></span>` : d === '‖' ? `<span class="${cls} bar dbl"></span>` : (tall && GLYPH[d]) ? `<span class="${cls} gl"><svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">${GLYPH[d]}</svg></span>` : `<span class="${cls} ch">${esc(d)}</span>`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function group(s, i) {
@@ -361,7 +390,7 @@ function tex(s) {
     return t;
   };
   // 위·아래 첨자. 연달아 오면 위아래로 겹쳐 쓴다(적분의 위끝·아래끝, 대괄호 뒤의 ]_0^3 등).
-  const scripts = () => {
+  const scripts = tight => {
     let j = i;
     while (s[j] === ' ') j++;
     const c1 = s[j];
@@ -377,9 +406,18 @@ function tex(s) {
       i = j + 1;
       const a2 = arg();
       if (c2 === '^') sup = a2; else sub = a2;
-      return `<span class="ss"><sup>${tex(sup)}</sup><sub>${tex(sub)}</sub></span>`;
+      return `<span class="ss${tight ? ' tight' : ''}"><sup>${tex(sup)}</sup><sub>${tex(sub)}</sub></span>`;
     }
     return c1 === '^' ? `<sup>${tex(sup)}</sup>` : `<sub>${tex(sub)}</sub>`;
+  };
+  // \left, \right 뒤의 구분자. \{ \} \| \langle 같은 표기도 한 글자로 바꿔 돌려준다.
+  const dArg = () => {
+    while (s[i] === ' ') i++;
+    if (s[i] !== '\\') { const t = s[i] || ''; if (t) i++; return t; }
+    const m = /^\\(?:[a-zA-Z]+|[\s\S])/.exec(s.slice(i));
+    i += m[0].length;
+    const k = m[0].slice(1);
+    return DELIMS[k] || k;
   };
   // lim, Σ 처럼 위·아래에 끝값이 놓이는 기호용. 연달아 오는 ^ 와 _ 를 {sup, sub} 로 돌려준다.
   const parts = () => {
@@ -402,19 +440,21 @@ function tex(s) {
   while (i < s.length) {
     const c = s[i];
     if (c === ' ' || c === '\n') { i++; continue; }
-    if (c === '^' || c === '_') { out += scripts(); continue; }
+    if (c === '^' || c === '_') { out += scripts(true); continue; }
     if (c === '\\') {
       const m = /^[a-zA-Z]+/.exec(s.slice(i + 1));
       if (!m) {
         const n = s[i + 1] || '';
         i += 2;
         if (n === ',' || n === ' ' || n === ';') out += '<span class="thin"></span>';
+        else if (n === '{') { out += '{'; last = 'open'; }
+        else if (n === '|') { out += '‖'; last = 'atom'; }
         else if (n) { out += esc(n); last = 'atom'; }
         continue;
       }
       const name = m[0];
       i += 1 + name.length;
-      if (name === 'frac') {
+      if (name === 'frac' || name === 'dfrac' || name === 'tfrac') {
         const a = arg(), b = arg();
         out += `<span class="frac"><span class="num">${tex(a)}</span><span class="den">${tex(b)}</span></span>`;
         last = 'atom';
@@ -422,6 +462,23 @@ function tex(s) {
         const a = arg();
         out += `<span class="sqrt"><span class="rad">√</span><span class="rad-body">${tex(a)}</span></span>`;
         last = 'atom';
+      } else if (name === 'binom') {
+        const a = arg(), b = arg();
+        out += '<span class="lr">' + delim('(', 'dl', true) + '<span class="in"><span class="frac nobar"><span class="num">' + tex(a) + '</span><span class="den">' + tex(b) + '</span></span></span>' + delim(')', 'dr', true) + '</span>';
+        last = 'atom';
+      } else if (name === 'overline' || name === 'bar') {
+        out += `<span class="ovl">${tex(arg())}</span>`;
+        last = 'atom';
+      } else if (name === 'underline') {
+        out += `<span class="udl">${tex(arg())}</span>`;
+        last = 'atom';
+      } else if (name === 'vec') {
+        out += `<span class="vec">${tex(arg())}</span>`;
+        last = 'atom';
+      } else if (name === 'quad' || name === 'qquad') {
+        out += `<span class="thin" style="width:${name === 'quad' ? 1 : 2}em"></span>`;
+      } else if (name === 'displaystyle' || name === 'textstyle' || name === 'limits' || name === 'nolimits') {
+        /* 모양에 영향을 주지 않으므로 무시 */
       } else if (name === 'text') {
         const a = arg();
         out += `<span class="txt">${esc(a)}</span>`;
@@ -432,11 +489,18 @@ function tex(s) {
         const e = s.indexOf(endTag, i);
         const inner = s.slice(i, e < 0 ? s.length : e);
         i = e < 0 ? s.length : e + endTag.length;
-        const rows = env === 'cases' ? inner.split('\\\\').filter(r => r.trim()) : [];
-        out += rows.length ? '<span class="cases">' + BRACE + '<span class="rows">' + rows.map(r => { const c = r.split('&'); return '<span>' + tex(c[0]) + '</span><span>' + tex(c[1] || '') + '</span>'; }).join('') + '</span></span>' : '';
+        const rows = (env === 'cases' || MATS[env]) ? inner.split('\\\\').filter(r => r.trim()) : [];
+        if (MATS[env] && rows.length) {
+          const grid = rows.map(r => r.split('&'));
+          const nc = Math.max.apply(null, grid.map(r => r.length));
+          const cells = grid.map(r => { let h = ''; for (let k = 0; k < nc; k++) h += '<span>' + tex(r[k] || '') + '</span>'; return h; }).join('');
+          out += '<span class="lr">' + delim(MATS[env][0], 'dl', true) + '<span class="in"><span class="mat" style="grid-template-columns:repeat(' + nc + ',auto)">' + cells + '</span></span>' + delim(MATS[env][1], 'dr', true) + '</span>';
+        } else {
+          out += rows.length ? '<span class="cases">' + BRACE + '<span class="rows">' + rows.map(r => { const c = r.split('&'); return '<span>' + tex(c[0]) + '</span><span>' + tex(c[1] || '') + '</span>'; }).join('') + '</span></span>' : '';
+        }
         last = 'atom';
       } else if (name === 'left') {
-        const d = arg();
+        const d = dArg();
         let depth = 1, j = i, end = -1;
         while (j < s.length) {
           if (s.startsWith('\\left', j)) { depth++; j += 5; }
@@ -449,9 +513,10 @@ function tex(s) {
         } else {
           const inner = s.slice(i, end);
           i = end + 6;
-          const r = arg();
+          const r = dArg();
           const sc = scripts();
-          out += '<span class="lr">' + delim(d, 'dl') + '<span class="in">' + tex(inner) + '</span>' + delim(r, 'dr') + sc + '</span>';
+          const tall = TALL.test(inner);
+          out += '<span class="lr">' + delim(d, 'dl', tall) + '<span class="in">' + tex(inner) + '</span>' + delim(r, 'dr', tall) + sc + '</span>';
           last = 'atom';
         }
       } else if (name === 'right') {
@@ -594,6 +659,7 @@ async function show(key) {
   $('no').textContent = `${p.d}.`;
   $('body').innerHTML = '<p class="state">문제를 불러오는 중…</p>';
   $('figure').textContent = '';
+  $('src').hidden = true;
   draw();
 
   let data = null, why = '';
@@ -620,8 +686,9 @@ async function show(key) {
 
   let h = lines(problem.stem);
   if (problem.conditions.length) h += `<div class="cond">${problem.conditions.map(c => `<p>${rich(c)}</p>`).join('')}</div>`;
-  if (problem.points) h += `<p class="pts">[${problem.points}점]</p>`;
   $('body').innerHTML = h;
+  $('src').textContent = problem.source ? `출처: ${problem.source}` : '';
+  $('src').hidden = !problem.source;
   if (problem.figure) {
     const im = new Image();
     im.src = problem.figure;
