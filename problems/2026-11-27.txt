@@ -1,0 +1,12 @@
+source: 2026 수능 9월 모평 12번의 변형
+answer: 5
+---
+상수 $a(a>1)$과 양수 $t$에 대하여 곡선 $y=a^x$과 두 직선 $x=t, x=2t$가 만나는 점을 각각 $A, B$라 하고,
+점 B에서 $x$축에 내린 수선의 발을 $C$라 하자. $\overline{AB}=\overline{AC}$이고 삼각형 $ACB$의 넓이가 10일 때, $t$의 값은?
+---
+$\overline{AB}=\overline{AC}$이므로 A의 y좌표를 두 배하면 B의 y좌표가 된다.
+ A의 y좌표는 $a^t$, B의 y좌표는 $a^{2t} = (a^t)^2$. 
+$(a^t)^2 = 2\times a^t$려면 $a^t = 2$. $(a^t>0)$.
+A의 x좌표는 $t$, B의 x좌표는 $2t$. 
+삼각형 $ACB$의 넓이는 $1/2 \times (2t-t) \times 4 = 2t = 10$.
+따라서 $t = 5$.
