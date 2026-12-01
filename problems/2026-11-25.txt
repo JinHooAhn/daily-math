@@ -1,0 +1,10 @@
+source: 2026 수능 6번의 변형
+answer: 8
+---
+1보다 큰 두 실수 $a, b$가 $log_ab=3, log_3\frac{b}{a}\=4$을 만족시킬 때, $log_3ab$의 값은?
+---
+$log_ab=3$에서 $log_3b=3log_3a$. 
+$log_3\frac{b}{a}\ = log_3b-log_3a = 3log_3a-log_3a = 2log_3a = 4$
+$log_3a = 2$ ($a>1$이라 $log_3a>0$)
+$log_3b = 6$
+따라서 $log_3ab = log_3a+log_3b = 2+6 = 8$
