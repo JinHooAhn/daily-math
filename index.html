@@ -1,73 +1,855 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>게임 테스트 사이트</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>데일리 수학</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* 레이아웃: 시험지(문제)는 왼쪽, 답안 입력과 키패드는 오른쪽. 좁은 화면에서는 한 열로 쌓는다. */
+:root {
+  --desk: #E6E9ED;
+  --paper: #FCFCFD;
+  --ink: #15181D;
+  --muted: #5A6270;
+  --line: #CBD1D9;
+  --key: #FFFFFF;
+  --key-down: #DDE1E7;
+  --red: #D3362D;
+  --on-red: #FFFFFF;
+  --serif: "Noto Serif KR", "Batang", "Nanum Myeongjo", serif;
+  --sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --math: "STIX Two Text", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #0F1216;
+    --paper: #171B21;
+    --ink: #E9EBEE;
+    --muted: #9AA3B0;
+    --line: #2B323C;
+    --key: #1E242C;
+    --key-down: #2A323C;
+    --red: #FF6A5F;
+    --on-red: #190B0A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #0F1216;
+  --paper: #171B21;
+  --ink: #E9EBEE;
+  --muted: #9AA3B0;
+  --line: #2B323C;
+  --key: #1E242C;
+  --key-down: #2A323C;
+  --red: #FF6A5F;
+  --on-red: #190B0A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--sans);
+  padding-block: 20px 36px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 980px; margin: 0 auto; }
+button { font-family: inherit; }
+button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* 상단 */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { margin: 0; font: 700 15px/1.4 var(--sans); letter-spacing: .14em; }
+.streak { font-size: 13px; border: 1px solid var(--line); background: var(--paper); padding: 3px 10px; }
+.streak b { color: var(--red); font-variant-numeric: tabular-nums; }
+
+.daynav { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 14px 0 20px; }
+.navbtn {
+  width: 44px; height: 44px; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  font-size: 24px; line-height: 1; border-radius: 6px; cursor: pointer; touch-action: manipulation;
+}
+.navbtn:disabled { opacity: .3; cursor: default; }
+.dateblock { min-width: 150px; text-align: center; }
+.date { margin: 0; font: 700 30px/1.25 var(--sans); }
+.date-sub { color: var(--muted); font-size: 14px; }
+
+/* 문제 영역 */
+.board {
+  display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "paper" "answer" "solution";
+}
+.paper { grid-area: paper; min-width: 0; background: var(--paper); border: 1px solid var(--line); padding: 22px 24px 26px; }
+.answer { grid-area: answer; min-width: 0; background: var(--paper); border: 1px solid var(--line); padding: 20px; }
+.solution { grid-area: solution; min-width: 0; background: var(--paper); border: 1px solid var(--line); padding: 18px 24px 22px; }
+@media (min-width: 820px) {
+  .board {
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    grid-template-areas: "paper answer" "solution answer";
+    align-items: start;
+  }
+  .answer { position: sticky; top: 16px; }
+}
+
+.paper-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 3px double var(--ink); margin-bottom: 22px; }
+.subject { font-weight: 700; font-size: 14px; letter-spacing: .2em; }
+.kind { font-size: 12px; border: 1px solid var(--ink); padding: 2px 8px; letter-spacing: .08em; }
+.item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+.no { font: 700 22px/1.55 var(--sans); font-variant-numeric: tabular-nums; }
+.item-body { font: 400 19px/2 var(--serif); }
+.item-body p, .sol-body p { margin: 0; }
+.item-body, .sol-body { word-break: keep-all; overflow-wrap: anywhere; }
+.item-body p + p { margin-top: .2em; }
+.cond { border: 1px solid var(--ink); padding: 10px 14px; margin: 14px 0 6px; }
+.src { margin: 18px 0 0; text-align: right; color: var(--muted); font: 400 13px/1.5 var(--sans); }
+.figure:not(:empty) { margin-top: 16px; display: flex; justify-content: center; overflow-x: auto; }
+.figure img { max-width: 100%; height: auto; }
+/* 인라인 SVG 그림: 색은 사이트 색을 따라가므로 라이트·다크에서 모두 보인다. 그림 파일에는 아래 클래스를 쓴다. */
+.figure svg { max-width: 100%; height: auto; color: var(--ink); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.figure svg text { fill: currentColor; stroke: none; font-family: var(--math); font-size: 16px; }
+.figure svg .it { font-style: italic; }
+.figure svg .mu { stroke: var(--muted); stroke-width: 1; }
+.figure svg text.mu { fill: var(--muted); stroke: none; }
+.figure svg .dash { stroke-dasharray: 5 4; }
+.figure svg .red { stroke: var(--red); }
+.figure svg .fl { fill: currentColor; fill-opacity: .12; stroke: none; }
+.figure svg .dot { fill: currentColor; stroke: none; }
+.state { margin: 0; color: var(--muted); font: 400 16px/1.7 var(--sans); }
+.preview { width: fit-content; max-width: 100%; margin: -6px auto 16px; padding: 3px 12px; border: 1px solid var(--red); background: var(--paper); color: var(--ink); font-size: 13px; text-align: center; }
+.m .ss { display: inline-flex; flex-direction: column; justify-content: space-between; vertical-align: middle; font-size: .72em; line-height: 1.15; min-height: 2.2em; }
+.m .ss sup, .m .ss sub { font-size: 1em; line-height: 1.15; vertical-align: baseline; }
+.m .intg { display: inline-flex; align-items: stretch; vertical-align: middle; margin-right: .15em; }
+.m .isym { flex: none; width: .62em; height: 1.7em; overflow: visible; }
+.m .isym path { fill: none; stroke: currentColor; stroke-width: .07em; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.m .isym .dot { stroke-width: .105em; }
+.m .intg.tall .isym { width: .8em; height: 2.8em; }
+.m .op { display: inline-flex; flex-direction: column; align-items: center; margin-right: .2em; }
+.m .op.lm { vertical-align: baseline; }
+.m .op.sm { vertical-align: middle; }
+.m .op .fn { margin: 0; line-height: 1.2; }
+.m .opu, .m .opl { font-size: .72em; line-height: 1.15; white-space: nowrap; }
+.m .op.sm .opu, .m .op.sm .opl { min-height: 1.15em; }
+.m .sigma { flex: none; width: 1em; height: 1.3em; margin: .12em 0; overflow: visible; vertical-align: middle; }
+.m .sigma path { fill: none; stroke: currentColor; stroke-width: .07em; stroke-linejoin: miter; stroke-linecap: butt; vector-effect: non-scaling-stroke; }
+.m .intg .ss, .m .lr .ss { align-self: stretch; }
+.m .lr { display: inline-flex; align-items: stretch; vertical-align: middle; }
+.m .lr .in { padding: .1em .25em; }
+.m .lr .dl, .m .lr .dr { width: .28em; border: 1px solid currentColor; }
+.m .lr .dl.sq { border-right: 0; }
+.m .lr .dr.sq { border-left: 0; }
+.m .lr .bar { width: 0; border-width: 0 0 0 1px; }
+.m .lr .ch { width: auto; border: 0; align-self: center; }
+.m .lr .bar.dbl { width: .16em; border-width: 0 1px; }
+.m .lr .gl { position: relative; width: .5em; min-height: 1.6em; border: 0; }
+.m .lr .gl svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.m .lr .gl path { fill: none; stroke: currentColor; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.m .mat { display: inline-grid; column-gap: 1.1em; row-gap: .15em; justify-items: center; align-items: center; line-height: 1.5; }
+.m .frac.nobar .num { border-bottom: 0; }
+.m .ovl { display: inline-block; line-height: 1.2; border-top: 1px solid currentColor; padding: .04em .03em 0; }
+.m .udl { display: inline-block; line-height: 1.2; border-bottom: 1px solid currentColor; padding: 0 .03em .04em; }
+.m .vec { display: inline-block; position: relative; line-height: 1.2; }
+.m .vec::before { content: "→"; position: absolute; left: 0; right: 0; top: -.42em; text-align: center; font-size: .62em; line-height: 1; }
+/* a_n^2 처럼 문장 속에서 위·아래 첨자가 함께 올 때: 높이를 0으로 만들어 줄 간격을 넓히지 않는다. */
+.m .ss.tight { height: 0; min-height: 0; justify-content: flex-start; vertical-align: baseline; line-height: 1; position: relative; top: -.5em; }
+.m .ss.tight > sup, .m .ss.tight > sub { flex: none; line-height: 1; }
+.pad.is-off { opacity: .4; pointer-events: none; }
+
+.sol-head { font: 700 14px/1.4 var(--sans); letter-spacing: .2em; padding-bottom: 8px; border-bottom: 1px solid var(--ink); margin-bottom: 12px; }
+.sol-body { font: 400 17px/1.95 var(--serif); }
+
+/* 수식 */
+.m { font-family: var(--math); font-size: 1.1em; }
+.m i { font-style: italic; }
+.m sup, .m sub { font-size: .72em; line-height: 0; }
+.m .bin { margin: 0 .22em; }
+.m .thin { display: inline-block; width: .17em; }
+.m .fn { font-style: normal; margin-right: .12em; }
+.m .txt { font-family: var(--serif); font-size: .88em; }
+.m .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .15em; font-size: .95em; }
+.m .frac .num { border-bottom: 1px solid currentColor; padding: 0 .2em; line-height: 1.35; }
+.m .frac .den { padding: 0 .2em; line-height: 1.35; }
+.m .sqrt { display: inline-flex; align-items: flex-start; }
+.m .rad { font-size: 1.15em; line-height: 1; }
+.m .rad-body { border-top: 1px solid currentColor; margin-top: .14em; padding: 0 .12em 0 .08em; }
+.m .cases { display: inline-flex; align-items: stretch; vertical-align: middle; margin: 0 .2em; }
+.m .brace { flex: none; width: .55em; align-self: stretch; height: auto; min-height: 2.6em; margin-right: .3em; }
+.m .brace path { fill: none; stroke: currentColor; stroke-width: 1.3px; vector-effect: non-scaling-stroke; }
+.m .rows { display: grid; grid-template-columns: auto auto; column-gap: 1.1em; row-gap: .15em; align-items: center; justify-items: start; line-height: 1.5; }
+
+/* 답안 */
+.answer-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+.answer-head h3 { margin: 0; font: 700 14px/1.4 var(--sans); letter-spacing: .2em; }
+.answer-head span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.slots-wrap { position: relative; margin-block: 14px; color: var(--ink); }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 300px; margin-inline: auto; }
+.slot {
+  position: relative; aspect-ratio: 1 / 1.1; max-width: 100%;
+  border: 1.5px solid var(--ink); background: var(--key);
+  display: grid; place-items: center;
+}
+.slot-label { position: absolute; top: 5px; left: 7px; font-size: 11px; color: var(--muted); }
+.slot-digit { font: 400 44px/1 var(--math); font-variant-numeric: lining-nums; }
+.is-wrong .slot { border-color: var(--red); }
+.is-wrong .slot-digit { color: var(--red); }
+
+.mark { position: absolute; left: -5%; width: 110%; top: 50%; transform: translateY(-50%); aspect-ratio: 3 / 1; color: var(--red); pointer-events: none; opacity: 0; overflow: visible; }
+.mark path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.is-solved .mark { opacity: 1; }
+.is-solved .mark path { animation: draw .7s .05s ease-out forwards; }
+.is-wrong .slots { animation: shake .35s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .is-wrong .slots { animation: none; }
+  .is-solved .mark path { animation: none; stroke-dashoffset: 0; }
+}
+
+.msg { min-height: 1.7em; margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+.is-wrong + .msg { color: var(--red); }
+.is-solved + .msg { color: var(--ink); font-weight: 500; }
+
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 300px; margin: 14px auto 0; }
+.pad button {
+  min-height: 60px; border: 1px solid var(--line); background: var(--key); color: var(--ink);
+  font: 500 24px/1 var(--sans); border-radius: 6px; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.pad button:active { background: var(--key-down); transform: translateY(1px); }
+.pad .fn { font-size: 15px; color: var(--muted); }
+.pad .ok { background: var(--red); border-color: var(--red); color: var(--on-red); font-size: 17px; font-weight: 700; }
+.pad .ok:active { filter: brightness(.92); background: var(--red); }
+
+.done { text-align: center; margin-top: 14px; }
+.done-ans { font-size: 14px; color: var(--muted); }
+.done-ans b { font: 600 28px/1.3 var(--math); color: var(--ink); margin-left: 6px; }
+.next { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.next b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.linkbtn { margin-top: 12px; border: 1px solid var(--ink); background: var(--key); color: var(--ink); padding: 10px 18px; font-size: 15px; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+
+.foot { margin: 22px 0 0; text-align: center; color: var(--muted); font-size: 13px; }
+:root { color-scheme: light; }
+[hidden] { display: none !important; }
+</style>
 </head>
 <body>
-  <header>
-    <h1>게임 테스트 사이트</h1>
-    <p>직접 만든 게임을 골라서 플레이해 보세요.</p>
+
+<div class="app">
+  <header class="top">
+    <h1 class="brand">데일리 수학</h1>
+    <div class="streak" id="streak" hidden>연속 <b id="streakN">0</b>일</div>
   </header>
 
-  <main>
-    <h2 class="list-title">게임 목록</h2>
-    <ul class="game-list">
-      <li>
-        <a class="game-card" href="card.html">
-          <div class="icon">🃏</div>
-          <h3>짝맞추기 타임어택</h3>
-          <p>분수·소수·백분율·그림 중 크기가 같은 카드를 100초 안에 최대한 많이 맞춰요.</p>
-          <span class="tag">100초 · 난이도 3단계</span>
-        </a>
-      </li>
-      <li>
-        <a class="game-card" href="find.html">
-          <div class="icon">🔍</div>
-          <h3>같은 값 찾기</h3>
-          <p>분수·소수·백분율 중 문제와 같은 값을 보기에서 골라요.</p>
-          <span class="tag">10문제 · 3지선다</span>
-        </a>
-      </li>
-      <li>
-        <a class="game-card" href="fraction.html">
-          <div class="icon">🍕</div>
-          <h3>분수 맞추기</h3>
-          <p>색칠된 그림을 보고 분수의 분자와 분모를 찾아요.</p>
-          <span class="tag">10문제 · 분자/분모</span>
-        </a>
-      </li>
-      <li>
-        <a class="game-card" href="maze.html">
-          <div class="icon">🐝</div>
-          <h3>구구단 벌집 미로</h3>
-          <p>구구단의 답을 차례로 이어서 벌집 판의 맨 위 칸에서 맨 아래 칸까지 길을 찾아요.</p>
-          <span class="tag">2~9단 · 길 찾기</span>
-        </a>
-      </li>
-      <li>
-        <a class="game-card" href="clock.html">
-          <div class="icon">🕐</div>
-          <h3>시계 OX퀴즈</h3>
-          <p>시계를 보고 "3시 반입니다", "4시에서 10분 전입니다" 같은 말이 맞는지 O, X로 골라요.</p>
-          <span class="tag">10문제 · O/X</span>
-        </a>
-      </li>
-      <li>
-        <a class="game-card" href="run.html">
-          <div class="icon">🏃</div>
-          <h3>중간 달리기</h3>
-          <p>플러스 카드와 마이너스 카드로 라이프를 1~9 사이에 붙잡고 20 스테이지를 끝까지 달려요.</p>
-          <span class="tag">20스테이지 · 카드 고르기</span>
-        </a>
-      </li>
-    </ul>
+  <nav class="daynav" aria-label="날짜 이동">
+    <button type="button" class="navbtn" id="prev" aria-label="이전 날">‹</button>
+    <div class="dateblock">
+      <h2 class="date" id="dateMain">&nbsp;</h2>
+      <div class="date-sub" id="dateSub">&nbsp;</div>
+    </div>
+    <button type="button" class="navbtn" id="next" aria-label="다음 날">›</button>
+  </nav>
+
+  <p class="preview" id="previewBar" hidden>미리보기 중입니다. 풀이 기록은 저장되지 않아요.</p>
+
+  <main class="board">
+    <section class="paper" aria-label="문제">
+      <div class="paper-head"><span class="subject">수학 영역</span><span class="kind">단답형</span></div>
+      <div class="item">
+        <div class="no" id="no"></div>
+        <div class="item-body" id="body"></div>
+      </div>
+      <div class="figure" id="figure"></div>
+      <p class="src" id="src" hidden></p>
+    </section>
+
+    <section class="answer" aria-label="정답 입력">
+      <div class="answer-head"><h3>정답 입력</h3><span>0 ~ 999</span></div>
+      <div class="slots-wrap" id="slotsWrap">
+        <div class="slots" id="slots" role="group" aria-label="입력한 답 없음">
+          <div class="slot"><span class="slot-label">백</span><span class="slot-digit"></span></div>
+          <div class="slot"><span class="slot-label">십</span><span class="slot-digit"></span></div>
+          <div class="slot"><span class="slot-label">일</span><span class="slot-digit"></span></div>
+        </div>
+        <svg class="mark" viewBox="0 0 300 100" aria-hidden="true">
+          <path d="M262 20 C 214 4, 92 4, 40 24 C 4 40, 8 76, 60 88 C 116 100, 214 98, 262 80 C 296 66, 296 34, 250 16 C 236 11, 222 9, 208 8" pathLength="1" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+      <div class="pad" id="pad">
+        <button type="button" data-k="1" aria-label="1">1</button>
+        <button type="button" data-k="2" aria-label="2">2</button>
+        <button type="button" data-k="3" aria-label="3">3</button>
+        <button type="button" data-k="4" aria-label="4">4</button>
+        <button type="button" data-k="5" aria-label="5">5</button>
+        <button type="button" data-k="6" aria-label="6">6</button>
+        <button type="button" data-k="7" aria-label="7">7</button>
+        <button type="button" data-k="8" aria-label="8">8</button>
+        <button type="button" data-k="9" aria-label="9">9</button>
+        <button type="button" data-k="del" class="fn" aria-label="한 자리 지우기">지우기</button>
+        <button type="button" data-k="0" aria-label="0">0</button>
+        <button type="button" data-k="ok" class="ok" aria-label="정답 제출">제출</button>
+      </div>
+
+      <div class="done" id="done" hidden>
+        <div class="done-ans">정답<b id="doneAns"></b></div>
+        <p class="next" id="nextLine">다음 문제까지 <b id="cd">--:--:--</b></p>
+        <button type="button" class="linkbtn" id="toToday" hidden>오늘 문제 풀기</button>
+      </div>
+    </section>
+
+    <section class="solution" id="solution" aria-label="해설" hidden>
+      <div class="sol-head">해설</div>
+      <div class="sol-body" id="solBody"></div>
+    </section>
   </main>
 
-  <footer>
-    <p>&copy; 2026 게임 테스트 사이트</p>
-  </footer>
+  <p class="foot">새 문제는 매일 0시(한국 시간)에 열립니다.</p>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ───────────── 문제 파일 ─────────────
+   문제는 problems/YYYY-MM-DD.txt 에 하루에 하나씩 적습니다. 형식은 README.md 를 보세요. */
+
+// 이 날짜부터 지난 문제를 다시 풀어 볼 수 있습니다.
+const LAUNCH_DATE = '2026-11-01';
+
+class ProblemError extends Error {}
+
+function parseProblem(text) {
+  const parts = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').split(/^---[ \t]*$/m);
+  const head = {};
+  (parts[0] || '').split('\n').forEach(l => {
+    const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(l);
+    if (m) head[m[1].toLowerCase()] = m[2];
+  });
+  if (!/^\d{1,3}$/.test(head.answer || '')) throw new ProblemError('answer 는 0~999 사이의 정수');
+  const stem = [], conditions = [];
+  (parts[1] || '').split('\n').forEach(l => {
+    const t = l.trim();
+    if (!t) return;
+    if (t[0] === '>') conditions.push(t.replace(/^>\s?/, '')); else stem.push(t);
+  });
+  if (!stem.length) throw new ProblemError('문제 본문이 비어 있음');
+  return {
+    source: head.source || '',
+    answer: parseInt(head.answer, 10),
+    stem: stem.join('\n'),
+    conditions,
+    figure: head.figure || '',
+    alt: head.alt || '',
+    solution: parts.slice(2).join('\n---\n').trim()
+  };
+}
+
+/* ───────────── 수식 표기 ───────────── */
+/*TEX-START*/
+const SYMBOLS = { le: '≤', ge: '≥', ne: '≠', times: '×', cdot: '·', pm: '±', mp: '∓', div: '÷', to: '→', infty: '∞', int: '∫', sum: 'Σ', pi: 'π', theta: 'θ', alpha: 'α', beta: 'β', ldots: '…', approx: '≈', degree: '°',
+  mid: '|', leq: '≤', geq: '≥', leqslant: '≤', geqslant: '≥', neq: '≠', lt: '<', gt: '>',
+  cdots: '·\u202f·\u202f·', dots: '…', therefore: '∴', because: '∵',
+  rightarrow: '→', Rightarrow: '⇒', Leftrightarrow: '⇔', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', circ: '∘',
+  angle: '∠', perp: '⊥', parallel: '∥', prime: '′',
+  gamma: 'γ', delta: 'δ', lambda: 'λ', mu: 'μ', sigma: 'σ', phi: 'φ', omega: 'ω', Delta: 'Δ' };
+const OPS = new Set(['+', '−', '±', '∓', '≤', '≥', '≠', '×', '÷', '→', '≈', '·', '=', '<', '>', '⇒', '⇔', '∈', '∉', '⊂', '∪', '∩', '∘', '∴', '∵', '⊥', '∥', '|']);
+const DELIMS = { '{': '{', '}': '}', '|': '‖', vert: '|', Vert: '‖', langle: '⟨', rangle: '⟩', lbrace: '{', rbrace: '}', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉' };
+const MATS = { matrix: ['', ''], pmatrix: ['(', ')'], bmatrix: ['[', ']'], vmatrix: ['|', '|'], Vmatrix: ['‖', '‖'] };
+const TALL = /\\(?:d?frac|tfrac|binom|begin|sum|int|lim)/;
+// 안의 내용이 높을 때(분수·행렬 등) 소괄호와 중괄호를 위아래로 늘여 그린다.
+const GLYPH = {
+  '(': '<path d="M8 1C3 15 3 85 8 99"/>',
+  ')': '<path d="M2 1C7 15 7 85 2 99"/>',
+  '{': '<path d="M9 1C5 1 5 4 5 10L5 40C5 46 3 50 1 50C3 50 5 54 5 60L5 90C5 96 5 99 9 99"/>',
+  '}': '<path d="M1 1C5 1 5 4 5 10L5 40C5 46 7 50 9 50C7 50 5 54 5 60L5 90C5 96 5 99 1 99"/>'
+};
+const SIGNS = new Set(['+', '−', '±', '∓']);
+const FUNCS = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'log', 'ln', 'lim', 'max', 'min', 'exp']);
+const BRACE = '<svg class="brace" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path d="M9 1C5 1 5 4 5 10L5 40C5 46 3 50 1 50C3 50 5 54 5 60L5 90C5 96 5 99 9 99"/></svg>';
+const delim = (d, cls, tall) => !d || d === '.' ? '' : (d === '[' || d === ']') ? `<span class="${cls} sq"></span>` : d === '|' ? `<span class="${cls} bar"></span>` : d === '‖' ? `<span class="${cls} bar dbl"></span>` : (tall && GLYPH[d]) ? `<span class="${cls} gl"><svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">${GLYPH[d]}</svg></span>` : `<span class="${cls} ch">${esc(d)}</span>`;
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function group(s, i) {
+  let d = 0;
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === '{') d++;
+    else if (s[j] === '}') { d--; if (d === 0) return [s.slice(i + 1, j), j + 1]; }
+  }
+  return [s.slice(i + 1), s.length];
+}
+
+function tex(s) {
+  let out = '', i = 0, last = 'start'; // start | atom | op | open
+  const op = ch => {
+    if (SIGNS.has(ch) && last !== 'atom') out += ch;
+    else out += `<span class="bin">${esc(ch)}</span>`;
+    last = 'op';
+  };
+  const arg = () => {
+    while (s[i] === ' ') i++;
+    if (s[i] === '{') { const r = group(s, i); i = r[1]; return r[0]; }
+    const m = /^(?:[0-9]+|[a-zA-Z]|\\[a-zA-Z]+|[\s\S])/.exec(s.slice(i));
+    const t = m ? m[0] : '';
+    i += t.length;
+    return t;
+  };
+  // 위·아래 첨자. 연달아 오면 위아래로 겹쳐 쓴다(적분의 위끝·아래끝, 대괄호 뒤의 ]_0^3 등).
+  const scripts = tight => {
+    let j = i;
+    while (s[j] === ' ') j++;
+    const c1 = s[j];
+    if (c1 !== '^' && c1 !== '_') return '';
+    i = j + 1;
+    let sup = '', sub = '';
+    const a1 = arg();
+    if (c1 === '^') sup = a1; else sub = a1;
+    j = i;
+    while (s[j] === ' ') j++;
+    const c2 = s[j];
+    if ((c2 === '^' || c2 === '_') && c2 !== c1) {
+      i = j + 1;
+      const a2 = arg();
+      if (c2 === '^') sup = a2; else sub = a2;
+      return `<span class="ss${tight ? ' tight' : ''}"><sup>${tex(sup)}</sup><sub>${tex(sub)}</sub></span>`;
+    }
+    return c1 === '^' ? `<sup>${tex(sup)}</sup>` : `<sub>${tex(sub)}</sub>`;
+  };
+  // \left, \right 뒤의 구분자. \{ \} \| \langle 같은 표기도 한 글자로 바꿔 돌려준다.
+  const dArg = () => {
+    while (s[i] === ' ') i++;
+    if (s[i] !== '\\') { const t = s[i] || ''; if (t) i++; return t; }
+    const m = /^\\(?:[a-zA-Z]+|[\s\S])/.exec(s.slice(i));
+    i += m[0].length;
+    const k = m[0].slice(1);
+    return DELIMS[k] || k;
+  };
+  // lim, Σ 처럼 위·아래에 끝값이 놓이는 기호용. 연달아 오는 ^ 와 _ 를 {sup, sub} 로 돌려준다.
+  const parts = () => {
+    let j = i;
+    while (s[j] === ' ') j++;
+    const c1 = s[j];
+    if (c1 !== '^' && c1 !== '_') return null;
+    const r = { sup: null, sub: null };
+    i = j + 1;
+    r[c1 === '^' ? 'sup' : 'sub'] = arg();
+    j = i;
+    while (s[j] === ' ') j++;
+    const c2 = s[j];
+    if ((c2 === '^' || c2 === '_') && c2 !== c1) {
+      i = j + 1;
+      r[c2 === '^' ? 'sup' : 'sub'] = arg();
+    }
+    return r;
+  };
+  while (i < s.length) {
+    const c = s[i];
+    if (c === ' ' || c === '\n') { i++; continue; }
+    if (c === '^' || c === '_') { out += scripts(true); continue; }
+    if (c === '\\') {
+      const m = /^[a-zA-Z]+/.exec(s.slice(i + 1));
+      if (!m) {
+        const n = s[i + 1] || '';
+        i += 2;
+        if (n === ',' || n === ' ' || n === ';') out += '<span class="thin"></span>';
+        else if (n === '{') { out += '{'; last = 'open'; }
+        else if (n === '|') { out += '‖'; last = 'atom'; }
+        else if (n) { out += esc(n); last = 'atom'; }
+        continue;
+      }
+      const name = m[0];
+      i += 1 + name.length;
+      if (name === 'frac' || name === 'dfrac' || name === 'tfrac') {
+        const a = arg(), b = arg();
+        out += `<span class="frac"><span class="num">${tex(a)}</span><span class="den">${tex(b)}</span></span>`;
+        last = 'atom';
+      } else if (name === 'sqrt') {
+        const a = arg();
+        out += `<span class="sqrt"><span class="rad">√</span><span class="rad-body">${tex(a)}</span></span>`;
+        last = 'atom';
+      } else if (name === 'binom') {
+        const a = arg(), b = arg();
+        out += '<span class="lr">' + delim('(', 'dl', true) + '<span class="in"><span class="frac nobar"><span class="num">' + tex(a) + '</span><span class="den">' + tex(b) + '</span></span></span>' + delim(')', 'dr', true) + '</span>';
+        last = 'atom';
+      } else if (name === 'overline' || name === 'bar') {
+        out += `<span class="ovl">${tex(arg())}</span>`;
+        last = 'atom';
+      } else if (name === 'underline') {
+        out += `<span class="udl">${tex(arg())}</span>`;
+        last = 'atom';
+      } else if (name === 'vec') {
+        out += `<span class="vec">${tex(arg())}</span>`;
+        last = 'atom';
+      } else if (name === 'quad' || name === 'qquad') {
+        out += `<span class="thin" style="width:${name === 'quad' ? 1 : 2}em"></span>`;
+      } else if (name === 'displaystyle' || name === 'textstyle' || name === 'limits' || name === 'nolimits') {
+        /* 모양에 영향을 주지 않으므로 무시 */
+      } else if (name === 'text') {
+        const a = arg();
+        out += `<span class="txt">${esc(a)}</span>`;
+        last = 'atom';
+      } else if (name === 'begin') {
+        const env = arg();
+        const endTag = '\\end{' + env + '}';
+        const e = s.indexOf(endTag, i);
+        const inner = s.slice(i, e < 0 ? s.length : e);
+        i = e < 0 ? s.length : e + endTag.length;
+        const rows = (env === 'cases' || MATS[env]) ? inner.split('\\\\').filter(r => r.trim()) : [];
+        if (MATS[env] && rows.length) {
+          const grid = rows.map(r => r.split('&'));
+          const nc = Math.max.apply(null, grid.map(r => r.length));
+          const cells = grid.map(r => { let h = ''; for (let k = 0; k < nc; k++) h += '<span>' + tex(r[k] || '') + '</span>'; return h; }).join('');
+          out += '<span class="lr">' + delim(MATS[env][0], 'dl', true) + '<span class="in"><span class="mat" style="grid-template-columns:repeat(' + nc + ',auto)">' + cells + '</span></span>' + delim(MATS[env][1], 'dr', true) + '</span>';
+        } else {
+          out += rows.length ? '<span class="cases">' + BRACE + '<span class="rows">' + rows.map(r => { const c = r.split('&'); return '<span>' + tex(c[0]) + '</span><span>' + tex(c[1] || '') + '</span>'; }).join('') + '</span></span>' : '';
+        }
+        last = 'atom';
+      } else if (name === 'left') {
+        const d = dArg();
+        let depth = 1, j = i, end = -1;
+        while (j < s.length) {
+          if (s.startsWith('\\left', j)) { depth++; j += 5; }
+          else if (s.startsWith('\\right', j)) { if (--depth === 0) { end = j; break; } j += 6; }
+          else j++;
+        }
+        if (end < 0) {
+          out += d === '.' ? '' : esc(d);
+          last = 'open';
+        } else {
+          const inner = s.slice(i, end);
+          i = end + 6;
+          const r = dArg();
+          const sc = scripts();
+          const tall = TALL.test(inner);
+          out += '<span class="lr">' + delim(d, 'dl', tall) + '<span class="in">' + tex(inner) + '</span>' + delim(r, 'dr', tall) + sc + '</span>';
+          last = 'atom';
+        }
+      } else if (name === 'right') {
+        /* 짝이 없는 \right 는 무시 */
+      } else if (name === 'lim' || name === 'max' || name === 'min') {
+        const p = parts();
+        const fnHtml = `<span class="fn">${name}</span>`;
+        if (p && p.sub !== null) out += `<span class="op lm">${fnHtml}<span class="opl">${tex(p.sub)}</span></span>&#8288;`;
+        else out += fnHtml + (p && p.sup !== null ? `<sup>${tex(p.sup)}</sup>` : '');
+        last = 'open';
+      } else if (name === 'sum') {
+        const p = parts();
+        const sig = '<svg class="sigma" viewBox="0 0 60 80" preserveAspectRatio="none" aria-label="시그마" role="img"><path d="M48 14V6H10L34 40L10 74H48V66"/></svg>';
+        if (p) out += `<span class="op sm"><span class="opu">${p.sup === null ? '' : tex(p.sup)}</span>${sig}<span class="opl">${p.sub === null ? '' : tex(p.sub)}</span></span>&#8288;`;
+        else out += sig;
+        last = 'open';
+      } else if (FUNCS.has(name)) {
+        out += `<span class="fn">${name}</span>`;
+        last = 'open';
+      } else if (name === 'int') {
+        // 피적분 함수에 분수가 있으면(= 앞까지 살펴본다) 기호를 분수 높이만큼 키운다.
+        const sc = scripts();
+        const rest = s.slice(i), eq = rest.indexOf('=');
+        const tall = (eq < 0 ? rest : rest.slice(0, eq)).includes('\\frac');
+        out += `<span class="intg${tall ? ' tall' : ''}"><svg class="isym" viewBox="0 0 40 100" preserveAspectRatio="none" aria-label="적분" role="img"><path d="M33 10C33 3 24 0 23 12L17 88C16 100 7 97 7 90"/><path class="dot" d="M33 11h.01M7 89h.01"/></svg>${sc}</span>&#8288;`;
+        last = 'open';
+      } else if (SYMBOLS[name]) {
+        const sy = SYMBOLS[name];
+        if (OPS.has(sy)) op(sy); else { out += sy; last = 'atom'; }
+      } else {
+        out += esc(name);
+        last = 'atom';
+      }
+      continue;
+    }
+    if (c === '-') op('−');
+    else if (c === '+' || c === '=' || c === '<' || c === '>') op(c);
+    else if (c === '*') op('·');
+    else if (/[a-zA-Z]/.test(c)) { out += `<i>${c}</i>`; last = 'atom'; }
+    else if (c === "'") out += '′';
+    else if (c === '(' || c === '[') { out += c; last = 'open'; }
+    else if (c === ',') { out += ',<span class="thin"></span>'; last = 'open'; }
+    else if (c === '/') { out += '/'; last = 'op'; }
+    else { out += esc(c); if (/[0-9)\].]/.test(c)) last = 'atom'; }
+    i++;
+  }
+  return out;
+}
+
+function rich(t) {
+  return String(t).split('$').map((p, k) => k % 2 ? `<span class="m">${tex(p)}</span>` : esc(p)).join('');
+}
+const lines = t => String(t).split('\n').map(l => `<p>${rich(l)}</p>`).join('');
+/*TEX-END*/
+
+/* ───────────── 날짜 ───────────── */
+/*DATE-START*/
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const pad = n => String(n).padStart(2, '0');
+
+function todayKST() {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value;
+  return `${g('year')}-${g('month')}-${g('day')}`;
+}
+function secsToMidnightKST() {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const g = t => +p.find(x => x.type === t).value;
+  return 86400 - (g('hour') * 3600 + g('minute') * 60 + g('second'));
+}
+function parseKey(k) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return { y, mo, d, wd: dt.getUTCDay() };
+}
+function shift(k, delta) {
+  const p = parseKey(k);
+  const dt = new Date(Date.UTC(p.y, p.mo - 1, p.d + delta));
+  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+}
+/*DATE-END*/
+
+/* ───────────── 기록(이 기기에만 저장) ───────────── */
+const STORE = 'daily-math-records-v1';
+let mem = null;
+function records() {
+  if (mem) return mem;
+  try { mem = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { mem = {}; }
+  return mem;
+}
+function saveRecords() { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) { /* 저장 불가 시 이번 방문에만 유지 */ } }
+function streakOf(today) {
+  const r = records();
+  let k = r[today] && r[today].solved ? today : shift(today, -1);
+  let n = 0;
+  while (r[k] && r[k].solved) { n++; k = shift(k, -1); }
+  return n;
+}
+
+/* ───────────── 화면 ───────────── */
+const $ = id => document.getElementById(id);
+const slotEls = Array.prototype.slice.call(document.querySelectorAll('.slot'));
+let today = todayKST();
+let cur = today;
+let problem = null;
+let digits = '';
+let status = 'idle'; // idle | wrong | solved
+let tries = 0;
+let note = '';
+
+function firstDay() { return LAUNCH_DATE < today ? LAUNCH_DATE : today; }
+// 주소 끝에 #preview-2026-11-20 처럼 붙여 열면 아직 공개 전인 날의 문제를 미리 볼 수 있다(풀이 기록은 저장하지 않는다).
+let preview = false;
+function keyFromHash() {
+  const h = location.hash.slice(1);
+  const pv = /^preview-(\d{4}-\d{2}-\d{2})$/.exec(h);
+  preview = !!(pv && parseKey(pv[1]));
+  if (preview) return pv[1];
+  if (!parseKey(h)) return today;
+  if (h > today) return today;
+  if (h < firstDay()) return firstDay();
+  return h;
+}
+let seq = 0;
+
+async function show(key) {
+  const my = ++seq;
+  cur = key;
+  problem = null;
+  status = 'idle';
+  digits = '';
+  tries = 0;
+  note = '';
+  const p = parseKey(key);
+  $('dateMain').textContent = `${p.mo}월 ${p.d}일`;
+  $('dateSub').textContent = `${p.y}년 ${WD[p.wd]}요일` + (preview ? ' · 미리보기' : key === today ? ' · 오늘' : '');
+  $('no').textContent = `${p.d}.`;
+  $('body').innerHTML = '<p class="state">문제를 불러오는 중…</p>';
+  $('figure').textContent = '';
+  $('src').hidden = true;
+  draw();
+
+  let data = null, why = '';
+  try {
+    const res = await fetch(`problems/${key}.txt`, { cache: 'no-cache' });
+    if (res.status === 404) why = '이 날의 문제는 아직 준비되지 않았어요.';
+    else if (!res.ok) why = '문제를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.';
+    else data = parseProblem(await res.text());
+  } catch (e) {
+    why = e instanceof ProblemError ? `문제 파일의 형식을 확인해 주세요. (${e.message})` : '문제를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';
+  }
+  if (my !== seq) return;
+  if (!data) {
+    $('body').innerHTML = `<p class="state">${esc(why)}</p>`;
+    draw();
+    return;
+  }
+
+  problem = data;
+  const rec = preview ? {} : (records()[key] || {});
+  tries = rec.tries || 0;
+  status = rec.solved ? 'solved' : 'idle';
+  digits = rec.solved ? String(problem.answer) : '';
+
+  let h = lines(problem.stem);
+  if (problem.conditions.length) h += `<div class="cond">${problem.conditions.map(c => `<p>${rich(c)}</p>`).join('')}</div>`;
+  $('body').innerHTML = h;
+  $('src').textContent = problem.source ? `출처: ${problem.source}` : '';
+  $('src').hidden = !problem.source;
+  if (problem.figure) loadFigure(problem.figure, problem.alt || '문제 그림', my);
+  $('solBody').innerHTML = problem.solution ? lines(problem.solution) : '<p>해설이 준비되지 않았습니다.</p>';
+  $('doneAns').textContent = problem.answer;
+  draw();
+  tick();
+}
+
+// .svg 는 페이지 안에 직접 넣어(인라인) 사이트의 색과 글꼴을 따르게 한다. 스크립트·외부 참조는 걸러 낸다.
+async function loadFigure(src, alt, my) {
+  const box = $('figure');
+  if (!/\.svg(\?.*)?$/i.test(src)) {
+    const im = new Image();
+    im.src = src;
+    im.alt = alt;
+    box.appendChild(im);
+    return;
+  }
+  try {
+    const res = await fetch(src, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('http');
+    const doc = new DOMParser().parseFromString(await res.text(), 'image/svg+xml');
+    const svg = doc.documentElement;
+    if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) throw new Error('svg');
+    svg.querySelectorAll('script,foreignObject,style,image,use,a').forEach(n => n.remove());
+    [svg].concat(Array.prototype.slice.call(svg.querySelectorAll('*'))).forEach(n => {
+      Array.prototype.slice.call(n.attributes).forEach(a => {
+        if (/^on/i.test(a.name) || /href$/i.test(a.name)) n.removeAttribute(a.name);
+      });
+    });
+    if (my !== seq) return;
+    const node = document.importNode(svg, true);
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', alt);
+    box.textContent = '';
+    box.appendChild(node);
+  } catch (e) {
+    if (my === seq) box.innerHTML = '<p class="state">그림을 불러오지 못했어요.</p>';
+  }
+}
+
+function message() {
+  if (!problem) return '';
+  if (note) return note;
+  if (status === 'solved') return tries <= 1 ? '정답입니다. 한 번에 맞혔어요.' : `정답입니다. ${tries}번째 시도에 맞혔어요.`;
+  if (status === 'wrong') return `틀렸어요. 다시 풀어 보세요. · 시도 ${tries}회`;
+  if (tries > 0) return `아직 풀지 못했어요. · 시도 ${tries}회`;
+  return '답을 입력하고 제출을 누르세요.';
+}
+
+function draw() {
+  const ds = digits.padStart(3, ' ');
+  slotEls.forEach((el, i) => { el.querySelector('.slot-digit').textContent = ds[i] === ' ' ? '' : ds[i]; });
+  $('slots').setAttribute('aria-label', digits ? `입력한 답 ${digits}` : '입력한 답 없음');
+
+  const wrap = $('slotsWrap');
+  wrap.classList.toggle('is-wrong', status === 'wrong');
+  wrap.classList.toggle('is-solved', status === 'solved');
+  $('msg').textContent = message();
+
+  const solved = status === 'solved';
+  $('pad').hidden = solved;
+  $('pad').classList.toggle('is-off', !problem);
+  $('done').hidden = !solved;
+  $('solution').hidden = !solved;
+  $('nextLine').hidden = preview || cur !== today;
+  $('toToday').hidden = !preview && cur === today;
+  $('previewBar').hidden = !preview;
+
+  $('prev').disabled = preview || cur <= firstDay();
+  $('next').disabled = preview || cur >= today;
+  const n = streakOf(today);
+  $('streak').hidden = n === 0;
+  $('streakN').textContent = n;
+}
+
+function submit() {
+  if (!problem || status === 'solved') return;
+  if (!digits) { note = '답을 입력해 주세요.'; draw(); return; }
+  const all = records();
+  const r = preview ? { tries: tries, solved: false } : (all[cur] || { tries: 0, solved: false });
+  r.tries += 1;
+  tries = r.tries;
+  if (Number(digits) === Number(problem.answer)) {
+    r.solved = true;
+    status = 'solved';
+  } else {
+    $('slotsWrap').classList.remove('is-wrong');
+    void $('slotsWrap').offsetWidth;
+    status = 'wrong';
+  }
+  if (!preview) { all[cur] = r; saveRecords(); }
+  draw();
+  if (status === 'solved') {
+    setTimeout(() => {
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try { $('solution').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { /* 무시 */ }
+    }, 900);
+  }
+}
+
+function press(k) {
+  if (!problem || status === 'solved') return;
+  note = '';
+  if (k === 'ok') { submit(); return; }
+  if (k === 'del') {
+    digits = digits.slice(0, -1);
+    if (status === 'wrong') status = 'idle';
+    draw();
+    return;
+  }
+  if (status === 'wrong') { status = 'idle'; digits = ''; }
+  if (digits.length < 3) digits += k;
+  draw();
+}
+
+function go(k) {
+  if (k > today || k < firstDay()) return;
+  location.hash = k;
+}
+
+function tick() {
+  const t = todayKST();
+  if (t !== today) { today = t; show(keyFromHash()); return; }
+  if ($('done').hidden || cur !== today) return;
+  const s = secsToMidnightKST();
+  $('cd').textContent = [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(pad).join(':');
+}
+
+$('pad').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.k) press(b.dataset.k);
+});
+// 버튼을 누른 뒤에도 키보드 Enter 가 '제출'로 동작하도록 포커스를 풀어 준다.
+$('prev').addEventListener('click', e => { e.currentTarget.blur(); go(shift(cur, -1)); });
+$('next').addEventListener('click', e => { e.currentTarget.blur(); go(shift(cur, 1)); });
+$('toToday').addEventListener('click', e => { e.currentTarget.blur(); go(today); });
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) { press(e.key); return; }
+  if (e.key === 'Backspace') { press('del'); return; }
+  if (e.key === 'Enter') {
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    press('ok');
+  }
+});
+window.addEventListener('hashchange', () => show(keyFromHash()));
+setInterval(tick, 1000);
+show(keyFromHash());
+})();
+</script>
+
 </body>
 </html>
