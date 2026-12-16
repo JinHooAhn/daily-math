@@ -1,7 +1,7 @@
 source: 2026 6월 모평 8번의 변형
 answer: 5
 ---
-$sin(\theta)>0$이고 $2cos\theta  = sin\theta$일 때, $frac{1}{cos^2\theta}$의 값은?
+$sin(\theta)>0$이고 $2cos\theta  = sin\theta$일 때, $\frac{1}{cos^2\theta}$의 값은?
 ---
 사인과 코사인의 관계에 의해
 $sin^2\theta + cos^2\theta = 1$.
