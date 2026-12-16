@@ -1,0 +1,11 @@
+source: 2026 6월 모평 14번의 변형
+answer: 22
+---
+$AB=2\sqrt{7}$인 삼각형 ABC에서 선분 BC의 중점을 P, 선분 BC를 5:1로 내분하는 점을 Q라 하자.
+$AQ = 3\sqrt{2}$, $sin(QAP):sin(APQ)=\sqrt{2}:3$
+일 때, 선분 AC의 길이가 $k$이다. $k^2$의 값은?
+---
+$sin(QAP):sin(APQ)=\sqrt{2}:3$에서 사인법칙에 의해 $PQ:AQ=\sqrt{2}:3$. $AQ = 3\sqrt{2}$이므로 $PQ=2$.
+중점과 내분점의 비율에 의해 $BP:PQ:QC = 3:2:1$.  $BQ = 5/2 PQ = 5$, $BC = 3PQ = 6$.
+삼각형ABQ에서 각 B를 두고 코사인법칙을 사용하면, $cosB = \frac{(2\sqrt{7})^2+5^2-(3\sqrt{2})^2}{2\times 2\sqrt{7}\times 5} = \frac{\sqrt{7}}{4}$
+삼각형ABC에서 AC를 두고 코사인법칙을 사용하면,  $k^2 = (2\sqrt{7})^2+6^2-2\times 2\sqrt{7}\times 6\times \frac{\sqrt{7}}{4} = 22$.
